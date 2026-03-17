@@ -23,6 +23,7 @@ export default function App() {
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
   const [newReview, setNewReview] = useState({ name: '', handle: '', text: '', rating: 5 });
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [newsletterEmail, setNewsletterEmail] = useState('');
 
   // Lock body scroll when any modal is open
   useEffect(() => {
@@ -97,26 +98,20 @@ export default function App() {
 
   const cartTotal = cartItems.reduce((sum, item) => sum + (item.price * item.qty), 0);
 
-  const handleCheckout = async () => {
-    const subject = "Nouvelle Commande - Donut's World";
+  const handleCheckout = () => {
+    const subject = encodeURIComponent("Nouvelle Commande - Donut's World");
     const orderDetails = cartItems.map(item => `- ${item.qty}x ${item.name} (${(item.price * item.qty).toLocaleString()} FCFA)`).join('\n');
-    const body = `Bonjour,\n\nJe souhaite passer la commande suivante :\n\n${orderDetails}\n\nTotal: ${cartTotal.toLocaleString()} FCFA\n\nMerci de me recontacter pour la livraison et le paiement.\n\nCordialement,`;
+    const body = encodeURIComponent(`Bonjour,\n\nJe souhaite passer la commande suivante :\n\n${orderDetails}\n\nTotal: ${cartTotal.toLocaleString()} FCFA\n\nMerci de me recontacter pour la livraison et le paiement.\n\nCordialement,`);
     
-    try {
-      await fetch('/api/send-email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ subject, text: body })
-      });
-      alert('Votre commande a été envoyée avec succès !');
-      setCartItems([]);
-      setIsCartOpen(false);
-    } catch (error) {
-      alert('Une erreur est survenue lors de l\'envoi de la commande.');
-    }
+    setCartItems([]);
+    setIsCartOpen(false);
+    
+    setTimeout(() => {
+      window.location.href = `mailto:oursweetdonuts@gmail.com?subject=${subject}&body=${body}`;
+    }, 100);
   };
 
-  const handleReviewSubmit = async (e: React.FormEvent) => {
+  const handleReviewSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newReview.name || !newReview.text) return;
     
@@ -126,22 +121,30 @@ export default function App() {
     const updatedReviews = [reviewToAdd, ...reviews];
     setReviews(updatedReviews);
     localStorage.setItem('donutReviews', JSON.stringify(updatedReviews));
+    
     setIsReviewModalOpen(false);
-    
-    const subject = "Nouvel Avis - Donut's World";
-    const body = `Nouvel avis de ${reviewToAdd.name} (${reviewToAdd.handle}):\n\nNote: ${reviewToAdd.rating}/5\n\n"${reviewToAdd.text}"`;
-    
-    try {
-      await fetch('/api/send-email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ subject, text: body })
-      });
-    } catch (error) {
-      console.error('Erreur lors de l\'envoi de l\'avis par email', error);
-    }
-    
     setNewReview({ name: '', handle: '', text: '', rating: 5 });
+    
+    const subject = encodeURIComponent("Nouvel Avis - Donut's World");
+    const body = encodeURIComponent(`Nouvel avis de ${reviewToAdd.name} (${reviewToAdd.handle}):\n\nNote: ${reviewToAdd.rating}/5\n\n"${reviewToAdd.text}"`);
+    
+    setTimeout(() => {
+      window.location.href = `mailto:oursweetdonuts@gmail.com?subject=${subject}&body=${body}`;
+    }, 100);
+  };
+
+  const handleNewsletterSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newsletterEmail) return;
+    
+    const subject = encodeURIComponent("Nouvelle Inscription Newsletter - Donut's World");
+    const body = encodeURIComponent(`Nouvelle inscription à la newsletter :\n\nEmail : ${newsletterEmail}`);
+    
+    setNewsletterEmail('');
+    
+    setTimeout(() => {
+      window.location.href = `mailto:oursweetdonuts@gmail.com?subject=${subject}&body=${body}`;
+    }, 100);
   };
 
   return (
@@ -721,7 +724,7 @@ export default function App() {
           <div className="flex overflow-x-auto pb-8 snap-x snap-mandatory gap-4 md:gap-6 -mx-4 px-4 sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
             {reviews.map((review, idx) => (
               <motion.div 
-                key={idx}
+                key={`${review.name}-${idx}`}
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
@@ -802,11 +805,22 @@ export default function App() {
             <div>
               <h4 className="font-bold text-lg mb-6">Rejoignez-Nous</h4>
               <p className="text-slate-400 mb-4">Inscrivez-vous à notre newsletter pour recevoir nos offres spéciales.</p>
-              <div>
-                <a href="mailto:oursweetdonuts@gmail.com?subject=Inscription%20Newsletter" className="inline-flex items-center justify-center bg-[#C89FA3] hover:bg-[#B58A8E] text-white px-6 py-3 rounded-lg font-medium transition-colors w-full sm:w-auto">
-                  S'inscrire par email
-                </a>
-              </div>
+              <form onSubmit={handleNewsletterSubmit} className="flex flex-col sm:flex-row gap-2">
+                <input 
+                  type="email" 
+                  required
+                  value={newsletterEmail}
+                  onChange={(e) => setNewsletterEmail(e.target.value)}
+                  placeholder="Votre adresse email" 
+                  className="bg-slate-800 text-white px-4 py-3 rounded-lg outline-none focus:ring-2 focus:ring-[#C89FA3] flex-1"
+                />
+                <button 
+                  type="submit" 
+                  className="inline-flex items-center justify-center bg-[#C89FA3] hover:bg-[#B58A8E] text-white px-6 py-3 rounded-lg font-medium transition-colors whitespace-nowrap"
+                >
+                  S'inscrire
+                </button>
+              </form>
             </div>
           </div>
           
